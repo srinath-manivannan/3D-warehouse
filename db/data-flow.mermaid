@@ -1,0 +1,42 @@
+flowchart TD
+    subgraph CLIENTS["Clients"]
+        UI["Warehouse Planner UI\n(2D / 3D, pallet editor)"]
+        SCAN["Handheld scanner /\nmobile app"]
+        DASH["Dashboards / reports"]
+    end
+
+    subgraph API["Backend API"]
+        VAL["Validate against\nwarehouse-schema.json"]
+        CODES["Regenerate location codes\nMW - Z - R - L - B\n(reading order from positions)"]
+        DIFF["Diff stock vs DB\n(per bin, per SKU)"]
+    end
+
+    subgraph DB["SQL database"]
+        LAY[("Layout tables\nwarehouses · mini_warehouses\nzones · racks · paths · gates")]
+        BINS[("bins\n1 row = 1 pallet\ncode = scan key")]
+        LOTS[("bin_lots\ncurrent stock")]
+        MOVES[("inventory_moves\nappend-only ledger")]
+        SKUS[("skus\ncatalogue")]
+        VIEWS[["v_bin_inventory\nv_rack_summary"]]
+    end
+
+    %% ---------- FEED: saving a layout ----------
+    UI -- "PUT /warehouses/:id/layout\n(full JSON)" --> VAL
+    VAL --> CODES
+    CODES -- "upsert in ONE transaction" --> LAY
+    CODES -- "rebuild rack x level x bay rows,\nkeep stock of surviving bins" --> BINS
+    CODES --> DIFF
+    DIFF -- "write current stock" --> LOTS
+    DIFF -- "one row per change\n(adjust / putaway)" --> MOVES
+
+    %% ---------- FEED: scanning stock in/out ----------
+    SCAN -- "POST /moves\n{bin_code, sku, qty_delta, type}" --> BINS
+    BINS -- "resolve bin by\nuq(warehouse_id, code)" --> LOTS
+    LOTS -- "upsert qty (+/-)" --> MOVES
+
+    %% ---------- PULL paths ----------
+    LAY -- "GET /warehouses/:id/layout\nrebuild planner JSON\n(background vs claimed via is_claimed)" --> UI
+    SKUS -- "GET /skus\n(Sync Inventory catalogue)" --> UI
+    BINS -- "GET /bins/:code\nbin + lots + free space inputs" --> SCAN
+    VIEWS -- "GET /reports/*\nstock by zone / rack / category" --> DASH
+    MOVES -- "GET /bins/:code/history" --> DASH

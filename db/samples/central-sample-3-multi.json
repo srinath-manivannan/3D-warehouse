@@ -1,0 +1,49 @@
+{
+  "warehouse_id": "ZWAR-MULTI",
+  "name": "Sample 3 — three roofs like the sketch",
+  "width": 44, "length": 30, "unit": "M",
+  "mini_warehouses": [
+    {
+      "id": "roof1", "code": "R1", "name": "Roof 1",
+      "x": 1.5, "y": 6.5, "w": 20, "h": 12.5,
+      "storages": [
+        { "id": "r1-recv", "name": "Receiving", "type": "Receiving", "x": 0.5, "y": 1, "w": 5, "h": 10.5 },
+        {
+          "id": "r1-store", "name": "Main Store", "type": "Storage", "x": 6, "y": 1, "w": 13, "h": 10.5,
+          "racks": [
+            { "id": "r1-a", "name": "Row A", "x": 1, "y": 1.5, "bays": 4, "bay_width": 1.2, "depth": 1.1, "levels": 3,
+              "rack_type": "Type 1 Heavy Duty Shelving",
+              "stock": [
+                { "level": 1, "bay": 1, "products": [ { "sku": "WSH-FL7", "name": "Washing Machine", "category": "Laundry", "qty": 3, "size": { "x": 0.6, "y": 0.6, "z": 0.85 } } ] },
+                { "level": 2, "bay": 2, "products": [
+                  { "sku": "MOB-IP15", "name": "iPhone 15", "category": "Mobiles", "qty": 30, "size": { "x": 0.16, "y": 0.09, "z": 0.05 } },
+                  { "sku": "WEAR-WCH", "name": "Smart Watch", "category": "Wearables", "qty": 20, "size": { "x": 0.12, "y": 0.10, "z": 0.08 } } ] }
+              ] },
+            { "id": "r1-b", "name": "Row B", "x": 1, "y": 6, "bays": 4, "bay_width": 1.2, "depth": 1.1, "levels": 3,
+              "rack_type": "Mobile Shelving Trolley",
+              "stock": [ { "level": 3, "bay": 4, "products": [ { "sku": "ACC-PBNK", "name": "Power Bank 20k", "category": "Accessories", "qty": 60, "size": { "x": 0.16, "y": 0.08, "z": 0.03 } } ] } ] },
+            { "id": "r1-cap", "name": "End Cap", "x": 10.5, "y": 2, "bays": 4, "bay_width": 1.2, "depth": 1.1, "levels": 4,
+              "rotation": 90, "rack_type": "Cantilever Arm Racking" }
+          ]
+        }
+      ],
+      "gates": [ { "id": "g-in", "name": "Inbound", "x": -0.5, "y": 5, "w": 0.5, "h": 3.2 } ]
+    },
+    {
+      "id": "roof2", "code": "R2", "name": "Roof 2",
+      "x": 23.5, "y": 6.5, "w": 19, "h": 12.5,
+      "storages": [
+        { "id": "r2-store", "name": "Long Box Store", "type": "Storage", "x": 1, "y": 1, "w": 12, "h": 10.5,
+          "racks": [ { "id": "r2-a", "name": "LB 1", "x": 1, "y": 2, "bays": 5, "bay_width": 1.2, "depth": 1.1, "levels": 3, "rack_type": "Long Box Storage Racking" } ] },
+        { "id": "r2-disp", "name": "Dispatch", "type": "Dispatch", "x": 14, "y": 1, "w": 4, "h": 10.5 }
+      ],
+      "gates": [ { "id": "g-out", "name": "Outbound", "x": 19, "y": 5, "w": 0.5, "h": 3.2 } ]
+    },
+    {
+      "id": "roof3", "code": "R3", "name": "Roof 3",
+      "x": 4, "y": 23, "w": 22, "h": 5.5,
+      "storages": [ { "id": "r3-st", "name": "South Store", "type": "Storage", "x": 1, "y": 0.75, "w": 20, "h": 4 } ]
+    }
+  ],
+  "paths": [ { "id": "way", "kind": "car", "x": 4, "y": 20.2, "w": 36, "h": 2.4 } ]
+}

@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Warehouse Planner</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --border: #2b3340;
+      --text: #e6edf3;
+      --muted: #8b98a9;
+      --accent: #4f8cff;
+      --warn: #f5a623;
+      --danger: #ff5c5c;
+      --ok: #3fb950;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    #app { position: relative; width: 100vw; height: 100vh; }
+    canvas { display: block; }
+
+    /* Top header bar */
+    #topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 22px;
+      background: linear-gradient(180deg, rgba(14,17,22,0.92), rgba(14,17,22,0));
+      pointer-events: none;
+      z-index: 5;
+    }
+    #topbar h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    #topbar h1 span { color: var(--accent); }
+    #topbar .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Right-side property panel */
+    #panel {
+      position: absolute;
+      top: 0; right: 0;
+      width: 360px;
+      max-width: 88vw;
+      height: 100%;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 30px rgba(0,0,0,0.45);
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+    #panel.open { transform: translateX(0); }
+
+    #panel .phead {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    #panel .phead .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    #panel .phead .title { font-size: 20px; font-weight: 700; }
+    #panel .phead .sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    #closeBtn {
+      cursor: pointer;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #closeBtn:hover { background: #2a3340; }
+
+    #panel .pbody {
+      padding: 16px 20px 28px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .capacity {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+    .capacity .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+    .capacity .row b { color: var(--text); }
+    .bar { height: 8px; background: #0c0f14; border-radius: 6px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin: 4px 0 10px;
+    }
+
+    .level {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: var(--panel-2);
+    }
+    .level.flagged { border-color: var(--danger); box-shadow: 0 0 0 1px rgba(255,92,92,0.25) inset; }
+    .level .lhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .level .lhead .lname { font-weight: 600; font-size: 14px; }
+    .level .lhead .lcode { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .level .empty { color: var(--muted); font-style: italic; font-size: 13px; }
+    .level .meta { font-size: 12.5px; color: var(--muted); }
+    .level .meta b { color: var(--text); font-weight: 600; }
+    .chip {
+      display: inline-block;
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-top: 8px;
+      text-transform: capitalize;
+    }
+    .warn-box {
+      display: flex; gap: 8px; align-items: flex-start;
+      background: rgba(245,166,35,0.1);
+      border: 1px solid rgba(245,166,35,0.4);
+      color: #ffd591;
+      font-size: 12px;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 10px;
+    }
+    .warn-box.danger {
+      background: rgba(255,92,92,0.1);
+      border-color: rgba(255,92,92,0.45);
+      color: #ffb3b3;
+    }
+
+    /* Empty-state hint */
+    #emptyHint {
+      position: absolute;
+      bottom: 22px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(22,27,34,0.85);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+      z-index: 5;
+      backdrop-filter: blur(4px);
+    }
+
+    #loader {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg); z-index: 50; font-size: 14px; color: var(--muted);
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="loader">Loading 3D warehouse…</div>
+
+    <div id="topbar">
+      <h1>3D <span>Warehouse</span> Planner</h1>
+      <div class="hint">Drag to orbit · Scroll to zoom · Click a rack for details</div>
+    </div>
+
+    <div id="emptyHint">Click any rack to inspect its contents</div>
+
+    <aside id="panel">
+      <div class="phead">
+        <div>
+          <div class="eyebrow">Rack Details</div>
+          <div class="title" id="pTitle">Rack</div>
+          <div class="sub" id="pSub">Aisle</div>
+        </div>
+        <div id="closeBtn">✕</div>
+      </div>
+      <div class="pbody" id="pBody"></div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ---------------------------------------------------------------------
+    // Data model: hardcoded sample inventory pool
+    // ---------------------------------------------------------------------
+    const ITEM_POOL = [
+      { name: 'Industrial Solvents',   sku: 'CH-88', cat: 'chemical',    color: 0xc97b4a, heavy: true },
+      { name: 'Raw Chemical Powders',  sku: 'CH-12', cat: 'chemical',    color: 0xb86b3a, heavy: true },
+      { name: 'Steel Fasteners',       sku: 'HW-23', cat: 'hardware',    color: 0x9aa3ad, heavy: true },
+      { name: 'Packaged Food Goods',   sku: 'FD-44', cat: 'food',        color: 0xd9c08a },
+      { name: 'Electronics Modules',   sku: 'EL-19', cat: 'electronics', color: 0x6f8fb0 },
+      { name: 'Textile Rolls',         sku: 'TX-07', cat: 'textile',     color: 0xc7a98f },
+      { name: 'Auto Spare Parts',      sku: 'AU-55', cat: 'auto',        color: 0x8c8c8c, heavy: true },
+      { name: 'Glassware Cartons',     sku: 'GL-31', cat: 'fragile',     color: 0xa7c4c9, fragile: true },
+    ];
+    const CAT_COLORS = {
+      chemical: '#c97b4a', hardware: '#9aa3ad', food: '#d9c08a',
+      electronics: '#6f8fb0', textile: '#c7a98f', auto: '#8c8c8c', fragile: '#a7c4c9',
+    };
+
+    // Deterministic pseudo-random so layout is stable across reloads
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 9301 + 49297) % 233280;
+      return seed / 233280;
+    };
+    const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+
+    // ---------------------------------------------------------------------
+    // Layout configuration (medium scale)
+    // ---------------------------------------------------------------------
+    const ROWS = ['A', 'B', 'C', 'D'];   // rack rows / aisles
+    const BAYS_PER_ROW = 7;              // racks per row
+    const LEVELS = 4;                    // shelf levels per rack
+
+    const BAY_W = 2.4;                   // rack width (along X)
+    const BAY_D = 1.15;                  // rack depth (along Z)
+    const LEVEL_H = 2.1;                 // height of each level
+    const RACK_H = LEVELS * LEVEL_H;
+    const ROW_GAP = 5.2;                 // distance between rows (aisle)
+
+    const FLOOR_W = BAYS_PER_ROW * BAY_W + 10;
+    const FLOOR_D = ROWS.length * ROW_GAP + 8;
+    const WALL_H = RACK_H + 3;
+
+    function buildRackData(rowLetter, bayIndex) {
+      const capacityKg = 600 + Math.floor(rand() * 5) * 100; // 600..1000
+      const levels = [];
+      for (let lv = 0; lv < LEVELS; lv++) {
+        // ~12% chance a slot is empty
+        if (rand() < 0.12) {
+          levels.push({ level: lv, empty: true });
+          continue;
+        }
+        const item = pick(ITEM_POOL);
+        const weight = 60 + Math.floor(rand() * 26) * 10; // 60..310
+        levels.push({ level: lv, empty: false, item, weight });
+      }
+      // Safety analysis: heavy item on the top occupied level
+      const occupied = levels.filter((l) => !l.empty);
+      const topOccupied = [...occupied].sort((a, b) => b.level - a.level)[0];
+      let warning = null;
+      if (topOccupied && topOccupied.item?.heavy && topOccupied.level >= LEVELS - 1) {
+        warning = { type: 'danger', text: 'CENTER OF GRAVITY: Heavy mass stored on top level.' };
+      } else if (occupied.some((l) => l.item?.fragile && l.level === 0)) {
+        warning = { type: 'warn', text: 'Fragile goods at base level — risk of forklift impact.' };
+      }
+      const usedKg = occupied.reduce((s, l) => s + l.weight, 0);
+      return {
+        id: `${rowLetter}-${bayIndex + 1}`,
+        aisle: `Aisle ${rowLetter}`,
+        capacityKg, usedKg, levels, warning,
+      };
+    }
+
+    // ---------------------------------------------------------------------
+    // Scene setup
+    // ---------------------------------------------------------------------
+    const app = document.getElementById('app');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e1116);
+    scene.fog = new THREE.Fog(0x0e1116, 45, 95);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+    camera.position.set(24, 20, 30);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    app.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI / 2.05;
+    controls.minDistance = 6;
+    controls.maxDistance = 80;
+    controls.target.set(0, 4, 0);
+
+    // ---------------------------------------------------------------------
+    // Lighting
+    // ---------------------------------------------------------------------
+    scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x40444a, 0.55));
+    const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+    scene.add(ambient);
+
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(20, 38, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 120;
+    const s = 40;
+    sun.shadow.camera.left = -s; sun.shadow.camera.right = s;
+    sun.shadow.camera.top = s; sun.shadow.camera.bottom = -s;
+    sun.shadow.bias = -0.0004;
+    scene.add(sun);
+
+    // Interior fill lights
+    const fill = new THREE.PointLight(0xfff2d6, 0.5, 60);
+    fill.position.set(0, WALL_H - 1, 0);
+    scene.add(fill);
+
+    // ---------------------------------------------------------------------
+    // Floor + warehouse shell
+    // ---------------------------------------------------------------------
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x3a4049, roughness: 0.95, metalness: 0.05 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, FLOOR_D), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Painted aisle grid lines
+    const grid = new THREE.GridHelper(Math.max(FLOOR_W, FLOOR_D), Math.max(FLOOR_W, FLOOR_D) / 2, 0x5a6472, 0x2a2f37);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    // Walls (back + two sides), left open-ish for visibility
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a525c, roughness: 0.9, side: THREE.DoubleSide });
+    function addWall(w, h, x, y, z, ry) {
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
+      wall.position.set(x, y, z);
+      wall.rotation.y = ry;
+      wall.receiveShadow = true;
+      scene.add(wall);
+    }
+    addWall(FLOOR_W, WALL_H, 0, WALL_H / 2, -FLOOR_D / 2, 0);             // back
+    addWall(FLOOR_D, WALL_H, -FLOOR_W / 2, WALL_H / 2, 0, Math.PI / 2);  // left
+    addWall(FLOOR_D, WALL_H, FLOOR_W / 2, WALL_H / 2, 0, Math.PI / 2);   // right
+
+    // Roof trusses (decorative beams)
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0x30353d, roughness: 0.8, metalness: 0.3 });
+    for (let i = -2; i <= 2; i++) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(FLOOR_W, 0.25, 0.25), trussMat);
+      beam.position.set(0, WALL_H, i * (FLOOR_D / 5));
+      scene.add(beam);
+    }
+
+    // ---------------------------------------------------------------------
+    // Shared materials / geometry for racks
+    // ---------------------------------------------------------------------
+    const uprightMat = new THREE.MeshStandardMaterial({ color: 0x2256c4, roughness: 0.5, metalness: 0.4 });
+    const beamMat = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.5, metalness: 0.3 });
+    const palletMat = new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: 0.95 });
+    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x6b7480, roughness: 0.85 });
+
+    const POST = 0.12;            // upright thickness
+    const racks = [];             // selectable rack groups
+
+    function buildRack(data, x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.userData = { isRack: true, data };
+
+      const halfW = BAY_W / 2 - POST / 2;
+      const halfD = BAY_D / 2 - POST / 2;
+
+      // 4 uprights
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(POST, RACK_H, POST), uprightMat);
+          post.position.set(sx * halfW, RACK_H / 2, sz * halfD);
+          post.castShadow = true;
+          g.add(post);
+        }
+      }
+
+      // Per-level beams + shelf + load
+      for (let lv = 0; lv < LEVELS; lv++) {
+        const y = lv * LEVEL_H;
+        // front & back beams
+        for (const sz of [-1, 1]) {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(BAY_W, 0.12, 0.1), beamMat);
+          beam.position.set(0, y + 0.1, sz * halfD);
+          beam.castShadow = true;
+          g.add(beam);
+        }
+        // shelf deck
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(BAY_W - 0.1, 0.05, BAY_D - 0.1), shelfMat);
+        deck.position.set(0, y + 0.12, 0);
+        deck.receiveShadow = true;
+        g.add(deck);
+
+        const slot = data.levels[lv];
+        if (slot && !slot.empty) {
+          // pallet
+          const pallet = new THREE.Mesh(new THREE.BoxGeometry(BAY_W - 0.4, 0.14, BAY_D - 0.3), palletMat);
+          pallet.position.set(0, y + 0.22, 0);
+          pallet.castShadow = true;
+          g.add(pallet);
+          // carton load (scaled by weight)
+          const t = Math.min(1, slot.weight / 310);
+          const boxH = 0.8 + t * 0.9;
+          const box = new THREE.Mesh(
+            new THREE.BoxGeometry(BAY_W - 0.6, boxH, BAY_D - 0.45),
+            new THREE.MeshStandardMaterial({ color: slot.item.color, roughness: 0.85 })
+          );
+          box.position.set(0, y + 0.29 + boxH / 2, 0);
+          box.castShadow = true;
+          g.add(box);
+        }
+      }
+
+      scene.add(g);
+      racks.push(g);
+      return g;
+    }
+
+    // Place rows of racks centred on the floor
+    const rowZ0 = -((ROWS.length - 1) * ROW_GAP) / 2;
+    const bayX0 = -((BAYS_PER_ROW - 1) * BAY_W) / 2;
+    ROWS.forEach((rowLetter, r) => {
+      const z = rowZ0 + r * ROW_GAP;
+      for (let b = 0; b < BAYS_PER_ROW; b++) {
+        const x = bayX0 + b * BAY_W;
+        buildRack(buildRackData(rowLetter, b), x, z);
+      }
+    });
+
+    // ---------------------------------------------------------------------
+    // Selection highlight
+    // ---------------------------------------------------------------------
+    const highlight = new THREE.BoxHelper(new THREE.Object3D(), 0x4f8cff);
+    highlight.material.linewidth = 2;
+    highlight.visible = false;
+    scene.add(highlight);
+    let selected = null;
+
+    function selectRack(group) {
+      selected = group;
+      highlight.setFromObject(group);
+      highlight.visible = true;
+      openPanel(group.userData.data);
+    }
+    function deselect() {
+      selected = null;
+      highlight.visible = false;
+      closePanel();
+    }
+
+    // ---------------------------------------------------------------------
+    // Raycasting (click + hover)
+    // ---------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downXY = null;
+
+    function findRack(intersectObj) {
+      let o = intersectObj;
+      while (o) {
+        if (o.userData && o.userData.isRack) return o;
+        o = o.parent;
+      }
+      return null;
+    }
+    function rayHitRack(ev) {
+      pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(racks, true);
+      return hits.length ? findRack(hits[0].object) : null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => { downXY = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!downXY) return;
+      const moved = Math.hypot(e.clientX - downXY.x, e.clientY - downXY.y);
+      downXY = null;
+      if (moved > 5) return; // it was a drag, not a click
+      const rack = rayHitRack(e);
+      if (rack) selectRack(rack);
+      else deselect();
+    });
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rack = rayHitRack(e);
+      renderer.domElement.style.cursor = rack ? 'pointer' : 'default';
+    });
+
+    // ---------------------------------------------------------------------
+    // Property panel UI
+    // ---------------------------------------------------------------------
+    const panel = document.getElementById('panel');
+    const pTitle = document.getElementById('pTitle');
+    const pSub = document.getElementById('pSub');
+    const pBody = document.getElementById('pBody');
+    const emptyHint = document.getElementById('emptyHint');
+    document.getElementById('closeBtn').addEventListener('click', deselect);
+
+    function levelCode(rackId, lv) {
+      return `${rackId}-L${lv + 1}-01`.toUpperCase();
+    }
+
+    function openPanel(data) {
+      pTitle.textContent = `Rack ${data.id}`;
+      pSub.textContent = `${data.aisle} · Max safety capacity ${data.capacityKg} kg`;
+
+      const usedPct = Math.min(100, Math.round((data.usedKg / data.capacityKg) * 100));
+      const barColor = usedPct > 90 ? 'var(--danger)' : usedPct > 70 ? 'var(--warn)' : 'var(--ok)';
+
+      let html = `
+        <div class="capacity">
+          <div class="row"><span>Load utilisation</span><b>${data.usedKg} / ${data.capacityKg} kg</b></div>
+          <div class="bar"><span style="width:${usedPct}%; background:${barColor};"></span></div>
+        </div>
+        <div class="section-label">Shelf levels (top → base)</div>
+      `;
+
+      // Show levels top-first to mirror physical layout
+      for (let lv = LEVELS - 1; lv >= 0; lv--) {
+        const slot = data.levels[lv];
+        const label = lv === LEVELS - 1 ? 'Top' : lv === 0 ? 'Base' : `Mid`;
+        const flagged = data.warning && data.warning.type === 'danger' &&
+                        slot && !slot.empty && slot.item?.heavy && lv === LEVELS - 1;
+        if (!slot || slot.empty) {
+          html += `
+            <div class="level">
+              <div class="lhead"><span class="lname">Level ${lv + 1} (${label})</span>
+                <span class="lcode">${levelCode(data.id, lv)}</span></div>
+              <div class="empty">Empty slot — available</div>
+            </div>`;
+        } else {
+          const col = CAT_COLORS[slot.item.cat] || '#888';
+          html += `
+            <div class="level ${flagged ? 'flagged' : ''}">
+              <div class="lhead"><span class="lname">Level ${lv + 1} (${label})</span>
+                <span class="lcode">${levelCode(data.id, lv)}</span></div>
+              <div class="meta"><b>${slot.item.name}</b></div>
+              <div class="meta">SKU ${slot.item.sku} · Mass <b>${slot.weight} kg</b></div>
+              <span class="chip" style="background:${col}22; color:${col}; border:1px solid ${col}55;">${slot.item.cat}</span>
+              ${flagged ? `<div class="warn-box danger">⚠ ${data.warning.text}</div>` : ''}
+            </div>`;
+        }
+      }
+
+      if (data.warning && data.warning.type === 'warn') {
+        html += `<div class="warn-box">⚠ ${data.warning.text}</div>`;
+      }
+
+      pBody.innerHTML = html;
+      panel.classList.add('open');
+      emptyHint.style.display = 'none';
+    }
+
+    function closePanel() {
+      panel.classList.remove('open');
+      emptyHint.style.display = '';
+    }
+
+    // ---------------------------------------------------------------------
+    // Render loop + resize
+    // ---------------------------------------------------------------------
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      if (selected) highlight.update();
+      renderer.render(scene, camera);
+    }
+
+    document.getElementById('loader').style.display = 'none';
+    animate();
+  </script>
+</body>
+</html>

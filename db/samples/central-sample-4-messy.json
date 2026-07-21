@@ -1,0 +1,22 @@
+[
+  {
+    "id": "1222", "warehouse_id": "ZWAR", "code": "1", "name": "Mini Warehouse 1",
+    "x": "2.5", "y": "2.5", "width": 18, "height": 11,
+    "unit": "CM/M/FEET/INCH",
+    "zones": [
+      { "id": "z-ok", "name": "Store", "kind": "storage", "x": 1, "y": 1, "w": 15, "h": 8,
+        "shelves": [
+          { "id": "s1", "name": "Messy Rack", "x": 1, "y": 1.5, "columns": "3", "column_width": 1.2, "d": 1.1, "level_count": 2,
+            "pallets": [
+              { "level": 1, "bay": 1, "items": [ { "code": "LAP-HP14", "item": "HP Laptop 14", "cat": "Computers", "quantity": "8", "box": { "x": 0.4, "y": 0.3, "z": 0.06 } } ] },
+              { "level": 9, "bay": 1, "items": [ { "code": "X", "item": "Ghost", "quantity": 1 } ] }
+            ] }
+        ] },
+      { "id": "z-bad", "name": "No Size Zone" }
+    ]
+  },
+  {
+    "id": "1222", "warehouse_id": "ZWAR", "code": "21", "name": "Mini Warehouse 2",
+    "x": 22, "y": 2.5, "w": 14, "h": 11
+  }
+]

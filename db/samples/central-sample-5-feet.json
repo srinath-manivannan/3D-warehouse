@@ -1,0 +1,29 @@
+{
+  "warehouse_id": "ZWAR-US",
+  "name": "Sample 5 — feet & inches, center coords, absolute",
+  "unit": "FEET", "coords": "center", "relative": false,
+  "width": 132, "length": 90,
+  "mini_warehouses": [
+    {
+      "id": "us-1", "code": "U1", "name": "US Building",
+      "x": 40, "y": 26, "w": 70, "h": 44,
+      "storages": [
+        {
+          "id": "us-st", "name": "Bulk Store", "type": "Storage", "x": 40, "y": 26, "w": 60, "h": 36,
+          "racks": [
+            {
+              "id": "us-rk", "name": "Deep Rack", "x": 30, "y": 20,
+              "bays": 4, "bay_width": 4, "depth": 3.6, "levels": 4,
+              "rack_type": "Longspan Shelving",
+              "stock": [
+                { "level": 1, "bay": 1,
+                  "products": [ { "sku": "APPL-MW", "name": "Microwave", "category": "Appliances", "qty": 4, "unit": "INCH", "size": { "x": 20, "y": 16, "z": 12 } } ] }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "gates": [ { "id": "us-g", "name": "Dock Door", "x": 2, "y": 26, "w": 2, "h": 12 } ]
+}

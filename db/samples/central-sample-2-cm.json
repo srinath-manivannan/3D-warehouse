@@ -1,0 +1,29 @@
+{
+  "warehouse_id": "ZWAR-CM",
+  "name": "Sample 2 — everything in CM",
+  "width": 4400, "length": 3000, "unit": "CM",
+  "mini_warehouses": [
+    {
+      "id": "cm-1", "code": "1", "name": "CM Building",
+      "x": 300, "y": 300, "w": 2600, "h": 1400,
+      "storages": [
+        {
+          "id": "cm-st", "name": "Cold Store", "type": "storage",
+          "x": 100, "y": 150, "w": 2300, "h": 1100,
+          "racks": [
+            {
+              "id": "cm-rk", "name": "Rack CM", "x": 200, "y": 200,
+              "bays": 3, "bay_width": 120, "depth": 110, "levels": 3,
+              "rack_type": "Carton Flow Racks",
+              "stock": [
+                { "level": 1, "bay": 2,
+                  "products": [ { "sku": "HOM-MXR", "name": "Mixer Grinder", "category": "Home", "qty": 9, "size": { "x": 35, "y": 30, "z": 35 } } ] }
+              ]
+            }
+          ]
+        }
+      ],
+      "gates": [ { "id": "cm-g", "name": "Gate", "x": -20, "y": 600, "w": 20, "h": 320 } ]
+    }
+  ]
+}

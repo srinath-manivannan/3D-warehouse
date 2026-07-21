@@ -1,0 +1,87 @@
+erDiagram
+    WAREHOUSES ||--o{ MINI_WAREHOUSES : "has buildings"
+    WAREHOUSES ||--o{ ZONES : "has"
+    WAREHOUSES ||--o{ PATHS : "has lanes"
+    WAREHOUSES ||--o{ GATES : "has entrances"
+    WAREHOUSES ||--o{ BINS : "owns (code unique per WH)"
+    MINI_WAREHOUSES |o--o{ ZONES : "contains (nullable)"
+    ZONES |o--o{ RACKS : "contains (nullable)"
+    RACKS ||--o{ BINS : "bays x levels = pallets"
+    BINS ||--o{ BIN_LOTS : "current stock"
+    SKUS ||--o{ BIN_LOTS : "product"
+    BINS |o--o{ INVENTORY_MOVES : "audit trail"
+    SKUS ||--o{ INVENTORY_MOVES : "product"
+
+    WAREHOUSES {
+        varchar id PK
+        varchar name
+        decimal width_m
+        decimal length_m
+        datetime created_at
+        datetime updated_at
+    }
+    MINI_WAREHOUSES {
+        varchar id PK
+        varchar warehouse_id FK
+        varchar code "MW1 - regenerated on save"
+        varchar name
+        decimal x_y_w_h "centre + size, metres"
+    }
+    ZONES {
+        varchar id PK
+        varchar warehouse_id FK
+        varchar mini_id FK "nullable"
+        varchar full_code "MW1-Z01, unique per WH"
+        enum ztype "Receiving..Dispatch"
+        decimal x_y_w_h
+    }
+    RACKS {
+        varchar id PK
+        varchar warehouse_id FK
+        varchar zone_id FK "nullable"
+        varchar full_code "MW1-Z02-R03"
+        smallint bays
+        decimal bay_w
+        decimal depth_m
+        tinyint level_count "each 1.4 m"
+        tinyint rot "0 or 90"
+        enum rtype "6 rack constructions"
+    }
+    BINS {
+        bigint id PK
+        varchar warehouse_id FK
+        varchar rack_id FK
+        tinyint level_idx "0 = bottom"
+        tinyint bay_idx "0 = west"
+        varchar code "MW1-Z02-R03-L2-B05 - scan key"
+        enum status "active or blocked"
+        bool is_claimed "hand-mixed pallet"
+    }
+    BIN_LOTS {
+        bigint id PK
+        bigint bin_id FK
+        varchar sku FK
+        int qty "unique (bin_id, sku)"
+        varchar lot_no "future receiving"
+        varchar lpn "future receiving"
+    }
+    SKUS {
+        varchar sku PK
+        varchar name
+        varchar category
+        decimal box_x_y_z "carton, metres"
+        decimal weight_kg "drives heavy-low rule"
+        enum abc_class "A fast - C slow"
+        varchar gtin
+    }
+    INVENTORY_MOVES {
+        bigint id PK
+        varchar warehouse_id FK
+        bigint bin_id FK "nullable, history survives"
+        varchar bin_code "text copy"
+        varchar sku FK
+        int qty_delta "+putaway -pick"
+        enum move_type "putaway pick adjust transfer"
+        varchar ref
+        datetime created_at
+    }

@@ -1,0 +1,42 @@
+{
+  "warehouse_id": "ZWAR",
+  "name": "ZWAR — Sample 1 Basic",
+  "width": 44, "length": 30, "unit": "M",
+  "mini_warehouses": [
+    {
+      "id": "1222", "warehouse_id": "ZWAR", "code": "1", "name": "Mini Warehouse 1",
+      "x": 3, "y": 3, "w": 26, "h": 14, "unit": "M",
+      "storages": [
+        {
+          "id": "st-1", "name": "Storage A", "type": "Storage",
+          "x": 1, "y": 1.5, "w": 23, "h": 11,
+          "racks": [
+            {
+              "id": "rk-1", "name": "Rack 1", "x": 2, "y": 2,
+              "bays": 4, "bay_width": 1.2, "depth": 1.1, "levels": 3,
+              "rack_type": "Longspan Shelving",
+              "stock": [
+                {
+                  "level": 1, "bay": 1,
+                  "products": [
+                    { "sku": "MOB-RN13", "name": "Redmi Note 13", "category": "Mobiles", "qty": 40, "size": { "x": 0.18, "y": 0.10, "z": 0.05 } }
+                  ]
+                },
+                {
+                  "level": 2, "bay": 3,
+                  "products": [
+                    { "sku": "TV-SM43", "name": "Samsung TV 43", "category": "Television", "qty": 2, "size": { "x": 1.05, "y": 0.15, "z": 0.65 } },
+                    { "sku": "AUD-BOAT", "name": "boAt Headphones", "category": "Audio", "qty": 6, "size": { "x": 0.22, "y": 0.20, "z": 0.10 } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "gates": [ { "id": "g1", "name": "Inbound Gate", "x": -0.5, "y": 6, "w": 0.5, "h": 3.2 } ],
+      "paths": [ { "id": "p1", "kind": "walk", "x": 1, "y": 0.2, "w": 23, "h": 1 } ]
+    }
+  ],
+  "paths": [ { "id": "p2", "kind": "car", "x": 4, "y": 20, "w": 36, "h": 3 } ]
+}

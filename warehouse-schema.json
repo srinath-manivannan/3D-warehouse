@@ -1,0 +1,187 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "poorvika-warehouse-schema-v1",
+  "title": "Poorvika Warehouse Planner — data schema v1",
+  "description": "Everything the planner stores. Storage today: browser localStorage key 'poorvika_warehouses_v1' = { [warehouseId]: Warehouse }. Key 'poorvika_active_warehouse_v1' = active warehouse id. The same shapes are what a future backend API should accept/return. All positions/sizes are metres; x,y is the element CENTRE on the floor plan (x → east, y → south); angles: rot 0 = bays run west→east, 90 = north→south.",
+  "$ref": "#/$defs/StoreRoot",
+  "$defs": {
+    "StoreRoot": {
+      "type": "object",
+      "description": "localStorage 'poorvika_warehouses_v1'",
+      "additionalProperties": { "$ref": "#/$defs/Warehouse" }
+    },
+    "Warehouse": {
+      "type": "object",
+      "required": ["id", "name", "bld", "elements", "createdAt", "updatedAt"],
+      "properties": {
+        "id": { "type": "string", "description": "unique, e.g. 'wh-mrbzobp3-1'" },
+        "name": { "type": "string" },
+        "bld": {
+          "type": "object", "description": "site plot size in metres",
+          "required": ["W", "L"],
+          "properties": { "W": { "type": "number", "minimum": 8 }, "L": { "type": "number", "minimum": 8 } }
+        },
+        "elements": { "type": "array", "items": { "$ref": "#/$defs/Element" } },
+        "createdAt": { "type": "integer", "description": "epoch ms" },
+        "updatedAt": { "type": "integer", "description": "epoch ms" }
+      }
+    },
+    "Element": {
+      "oneOf": [
+        { "$ref": "#/$defs/MiniWarehouse" },
+        { "$ref": "#/$defs/Zone" },
+        { "$ref": "#/$defs/Rack" },
+        { "$ref": "#/$defs/Path" },
+        { "$ref": "#/$defs/Gate" }
+      ]
+    },
+    "ElementBase": {
+      "type": "object",
+      "required": ["id", "type", "x", "y"],
+      "properties": {
+        "id": { "type": "string", "description": "uid: '<type>-<time36><counter36>', unique across reloads" },
+        "type": { "enum": ["mini", "zone", "rack", "walk", "car", "door"] },
+        "x": { "type": "number", "description": "centre X in metres from the west wall" },
+        "y": { "type": "number", "description": "centre Y in metres from the north wall" },
+        "name": { "type": "string" }
+      }
+    },
+    "MiniWarehouse": {
+      "allOf": [{ "$ref": "#/$defs/ElementBase" }],
+      "type": "object",
+      "description": "A building (roofed mini warehouse) on the site. Zones/racks whose centre lies inside belong to it. Code: MW1, MW2… (derived by position, north→south then west→east).",
+      "required": ["w", "h"],
+      "properties": {
+        "type": { "const": "mini" },
+        "w": { "type": "number", "description": "width (m, east-west)" },
+        "h": { "type": "number", "description": "length (m, north-south)" }
+      }
+    },
+    "Zone": {
+      "allOf": [{ "$ref": "#/$defs/ElementBase" }],
+      "type": "object",
+      "description": "Functional area inside a building. Code: Z01… numbered per mini warehouse (or site-wide when outside every building). Full code example: MW1-Z02.",
+      "required": ["w", "h", "ztype"],
+      "properties": {
+        "type": { "const": "zone" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "ztype": { "enum": ["Receiving", "Storage", "Picking", "Packing", "Staging", "Dispatch"] }
+      }
+    },
+    "Path": {
+      "allOf": [{ "$ref": "#/$defs/ElementBase" }],
+      "type": "object",
+      "description": "walk = pedestrian path, car = forklift/vehicle lane. Visual + planning aid; not an obstacle.",
+      "required": ["w", "h"],
+      "properties": {
+        "type": { "enum": ["walk", "car"] },
+        "w": { "type": "number" },
+        "h": { "type": "number" }
+      }
+    },
+    "Gate": {
+      "allOf": [{ "$ref": "#/$defs/ElementBase" }],
+      "type": "object",
+      "description": "Entrance on a site wall. Used as the start point for the reachability check and as the dispatch fallback for slotting.",
+      "required": ["w", "h"],
+      "properties": {
+        "type": { "const": "door" },
+        "w": { "type": "number" },
+        "h": { "type": "number" }
+      }
+    },
+    "Rack": {
+      "allOf": [{ "$ref": "#/$defs/ElementBase" }],
+      "type": "object",
+      "description": "One racking run. Footprint = (bays×bayW) × depth, swapped when rot=90. A rack has levelCount levels; each level × bay = one PALLET/BIN. Code: R01… per zone; bin code: MW1-Z02-R03-L2-B05 (L = level bottom-up 1-based, B = bay west→east / north→south when rotated).",
+      "required": ["bays", "bayW", "depth", "levelCount"],
+      "properties": {
+        "type": { "const": "rack" },
+        "bays": { "type": "integer", "minimum": 1, "maximum": 40, "description": "number of columns" },
+        "bayW": { "type": "number", "description": "one bay's width (m)" },
+        "depth": { "type": "number", "description": "rack depth (m)" },
+        "levelCount": { "type": "integer", "minimum": 1, "maximum": 12, "description": "shelf levels; each level is LEVEL_HEIGHT (1.4 m) tall" },
+        "rot": { "enum": [0, 90], "default": 0, "description": "0 = bays run west→east; 90 = rotated" },
+        "rtype": {
+          "enum": ["Longspan Shelving", "Type 1 Heavy Duty Shelving", "Cantilever Arm Racking", "Mobile Shelving Trolley", "Carton Flow Racks", "Long Box Storage Racking"],
+          "default": "Longspan Shelving",
+          "description": "physical construction type — drawn differently in 3D"
+        },
+        "fill": { "type": "number", "description": "legacy demo field (percent); ignore" },
+        "levels": {
+          "type": "object",
+          "description": "level index (0 = bottom) → Level",
+          "propertyNames": { "pattern": "^\\d+$" },
+          "additionalProperties": { "$ref": "#/$defs/Level" }
+        }
+      }
+    },
+    "Level": {
+      "type": "object",
+      "description": "Stock on one level. TWO layers: (1) background single-SKU stock: item/sku/count spread evenly over the UNCLAIMED bays; (2) bays: hand-placed mixed pallets — bayIndex → Lot[]; a claimed bay no longer shows background stock (its share was moved into the lots when claimed). Level total = count + sum(all lots.count).",
+      "properties": {
+        "item": { "type": "string", "description": "product display name (background stock)" },
+        "sku": { "type": "string" },
+        "category": { "type": "string" },
+        "color": { "type": "string", "description": "hex colour of the category" },
+        "count": { "type": "integer", "minimum": 0, "description": "background units on this level (unclaimed bays only)" },
+        "x": { "type": "number", "description": "one unit's box width (m)" },
+        "y": { "type": "number", "description": "one unit's box depth (m)" },
+        "z": { "type": "number", "description": "one unit's box height (m); must be ≤ 1.4 to sit on a shelf" },
+        "weight": { "type": "number", "description": "kg per unit (from SKU master)" },
+        "abcClass": { "enum": ["A", "B", "C"] },
+        "bays": {
+          "type": "object",
+          "description": "bay index (0-based) → list of Lots on that ONE pallet. Presence of a key = pallet is 'claimed' (hand-managed), even if the list is empty.",
+          "propertyNames": { "pattern": "^\\d+$" },
+          "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/Lot" } }
+        }
+      }
+    },
+    "Lot": {
+      "type": "object",
+      "description": "One product batch on one pallet (mixed pallets hold several lots). Packing rule: each lot fills full front-to-back rows of the pallet (cols = floor(usableW / x); usedDepth = ceil(count/cols) × y). A lot fits only if total usedDepth ≤ usable depth and z ≤ 1.4.",
+      "required": ["sku", "item", "count", "x", "y", "z"],
+      "properties": {
+        "sku": { "type": "string" },
+        "item": { "type": "string" },
+        "category": { "type": "string" },
+        "color": { "type": "string" },
+        "count": { "type": "integer", "minimum": 1 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "SkuMasterItem": {
+      "type": "object",
+      "description": "Central Inventory catalogue item (today: SAMPLE_INVENTORY in inventory.js; later: the real API must return this shape).",
+      "required": ["sku", "name", "category", "box", "qty"],
+      "properties": {
+        "sku": { "type": "string", "description": "unique code, e.g. MOB-RN13" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "description": "one of CATEGORY_COLOR keys (Mobiles, Computers, Television, Appliances, Laundry, Audio, Home, Wearables, Accessories)" },
+        "box": {
+          "type": "object", "required": ["x", "y", "z"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" } },
+          "description": "one unit's carton size in metres"
+        },
+        "qty": { "type": "integer", "description": "units to store" },
+        "weight": { "type": "number", "description": "kg per unit — drives heavy-low put-away (≥20 kg bottom level only, ≥8 kg bottom two)" },
+        "abcClass": { "enum": ["A", "B", "C"], "description": "velocity class — A slotted nearest Dispatch" },
+        "gtin": { "type": "string", "description": "barcode number" }
+      }
+    },
+    "BackupFile": {
+      "type": "object",
+      "description": "The 'Backup file' download from the warehouse switcher.",
+      "required": ["version", "warehouses"],
+      "properties": {
+        "version": { "const": 1 },
+        "exportedAt": { "type": "string", "format": "date-time" },
+        "warehouses": { "type": "array", "items": { "$ref": "#/$defs/Warehouse" } }
+      }
+    }
+  }
+}
