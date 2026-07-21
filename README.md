@@ -1,4 +1,4 @@
-# Poorvika 3D Warehouse Planner
+# Poorvika 3D Warehouse Planner  -> https://3-d-warehouse-ruby.vercel.app/
 
 A browser-based warehouse design and slotting tool: draw a warehouse floor plan in 2D, walk through it in 3D, and simulate exactly what stock fits where — down to a single pallet.
 
